@@ -1,0 +1,695 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Naresh R — Software Engineer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Serif+Display:ital@0;1&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --void:#06080c;
+  --deep:#0b0e14;
+  --surface:#111419;
+  --edge:#1c2028;
+  --line:rgba(255,255,255,0.07);
+  --text:#dde2ec;
+  --muted:#5a6478;
+  --soft:#8896aa;
+  --accent:#4a9eff;
+  --accent-dim:rgba(74,158,255,0.10);
+  --accent-glow:rgba(74,158,255,0.30);
+  --display:"DM Serif Display",Georgia,serif;
+  --ui:"Syne",sans-serif;
+  --mono:"Space Mono",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--void);color:var(--text);font-family:var(--ui);overflow-x:hidden;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+a{color:inherit;text-decoration:none}
+::selection{background:var(--accent);color:#fff}
+
+#bgcanvas{position:fixed;inset:0;z-index:0;pointer-events:none}
+
+/* CURSOR */
+#cur{position:fixed;width:8px;height:8px;border-radius:50%;background:var(--accent);pointer-events:none;z-index:9999;transform:translate(-50%,-50%);mix-blend-mode:screen;will-change:left,top;transition:width .25s,height .25s}
+#cur-ring{position:fixed;width:32px;height:32px;border-radius:50%;border:1px solid rgba(74,158,255,.35);pointer-events:none;z-index:9998;transform:translate(-50%,-50%);will-change:left,top;transition:width .4s cubic-bezier(.2,.9,.2,1),height .4s,border-color .3s}
+.cur-big #cur{width:5px;height:5px}
+.cur-big #cur-ring{width:52px;height:52px;border-color:rgba(74,158,255,.65)}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:200;padding:18px 52px;display:flex;align-items:center;justify-content:space-between}
+nav::before{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(6,8,12,.9) 60%,transparent);pointer-events:none}
+.nav-brand{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);display:flex;align-items:center;gap:10px;position:relative;z-index:1}
+.nav-dot{width:7px;height:7px;border-radius:50%;border:1.5px solid var(--accent);position:relative;flex-shrink:0}
+.nav-dot::after{content:"";position:absolute;inset:2px;border-radius:50%;background:var(--accent);animation:pulse 2.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.2;transform:scale(.4)}}
+nav ul{display:flex;gap:32px;list-style:none;position:relative;z-index:1}
+nav ul a{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);transition:color .25s;position:relative}
+nav ul a::after{content:"";position:absolute;left:0;bottom:-3px;width:100%;height:1px;background:var(--accent);transform:scaleX(0);transform-origin:left;transition:transform .3s cubic-bezier(.4,0,.2,1)}
+nav ul a:hover{color:var(--accent)}
+nav ul a:hover::after{transform:scaleX(1)}
+.nav-time{font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:.1em;position:relative;z-index:1}
+
+/* HERO */
+.hero{min-height:100vh;display:flex;flex-direction:column;justify-content:flex-end;padding:0 52px 72px;position:relative;z-index:1}
+.hero-tag{font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--accent);display:flex;align-items:center;gap:14px;margin-bottom:22px;opacity:0;animation:fadeup .7s .4s ease both}
+.hero-tag::before{content:"";display:block;width:32px;height:1px;background:var(--accent)}
+.hero-name{font-family:var(--display);font-size:clamp(52px,7vw,106px);line-height:.92;letter-spacing:-0.025em}
+.hero-name .l1{display:block;opacity:0;animation:slideup .85s .55s cubic-bezier(.16,1,.3,1) both}
+.hero-name .l2{display:block;font-style:italic;color:var(--accent);opacity:0;animation:slideup .85s .7s cubic-bezier(.16,1,.3,1) both}
+@keyframes slideup{from{opacity:0;transform:translateY(48px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeup{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.hero-bottom{display:flex;justify-content:space-between;align-items:flex-end;margin-top:40px;padding-top:28px;border-top:1px solid var(--line);opacity:0;animation:fadeup .7s .88s ease both}
+.hero-desc{max-width:46ch;font-size:15px;line-height:1.72;color:var(--soft)}
+.hero-desc em{color:var(--text);font-style:normal;font-weight:600}
+.hero-stats{display:flex;gap:40px;flex-shrink:0}
+.hstat .lbl{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.hstat .val{font-family:var(--display);font-size:34px;line-height:1;color:var(--text)}
+.hstat .val em{color:var(--accent);font-style:italic}
+.scroll-cue{position:absolute;bottom:72px;right:52px;font-family:var(--mono);font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);writing-mode:vertical-rl;display:flex;align-items:center;gap:14px}
+.scroll-cue::after{content:"";display:block;width:1px;height:44px;background:linear-gradient(var(--accent),transparent);animation:scraw 2.2s ease-in-out infinite}
+@keyframes scraw{0%,100%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}99%{transform:scaleY(0);transform-origin:bottom}}
+
+/* TICKER */
+.ticker{border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow:hidden;padding:13px 0;position:relative;z-index:1}
+.ticker::before,.ticker::after{content:"";position:absolute;top:0;bottom:0;width:100px;z-index:2}
+.ticker::before{left:0;background:linear-gradient(to right,var(--void),transparent)}
+.ticker::after{right:0;background:linear-gradient(to left,var(--void),transparent)}
+.t-track{display:flex;white-space:nowrap;animation:roll 38s linear infinite}
+.t-item{display:inline-flex;align-items:center;gap:24px;padding:0 24px;font-family:var(--mono);font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted)}
+.t-sep{color:var(--accent);font-size:10px}
+@keyframes roll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* SECTIONS */
+section{padding:100px 52px;border-bottom:1px solid var(--line);position:relative;z-index:1}
+.s-eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--accent);display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.s-eyebrow::before{content:"";display:block;width:24px;height:1px;background:var(--accent)}
+.s-title{font-family:var(--display);font-size:clamp(40px,5vw,76px);line-height:.95;letter-spacing:-0.02em;margin-bottom:60px}
+.s-title em{color:var(--accent);font-weight:400}
+
+/* PROJECTS */
+.proj-list{display:flex;flex-direction:column}
+.proj{display:grid;grid-template-columns:56px 1fr auto 72px;gap:28px;padding:28px 0;border-top:1px solid var(--line);align-items:center;cursor:pointer;position:relative}
+.proj:last-child{border-bottom:1px solid var(--line)}
+.proj-n{font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:.12em}
+.proj-title{font-family:var(--display);font-size:clamp(20px,2.6vw,40px);line-height:1.05;letter-spacing:-0.01em;transition:color .25s}
+.proj-title em{color:var(--accent);font-style:italic}
+.proj-sub{font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:5px;letter-spacing:.08em}
+.proj-tags{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end;max-width:280px}
+.tag{padding:3px 10px;border:1px solid var(--edge);border-radius:100px;font-family:var(--mono);font-size:9px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);background:rgba(255,255,255,.018);transition:border-color .25s,color .25s}
+.proj-arr{width:40px;height:40px;border:1px solid var(--edge);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--muted);transition:transform .4s cubic-bezier(.2,.9,.2,1),border-color .3s,color .3s,background .3s;flex-shrink:0}
+.proj:hover .proj-arr{transform:rotate(-45deg);border-color:var(--accent);color:var(--accent);background:var(--accent-dim)}
+.proj:hover .proj-title{color:var(--accent)}
+.proj:hover .tag{border-color:rgba(74,158,255,.25);color:var(--soft)}
+.proj-expand{grid-column:1/-1;display:grid;grid-template-columns:56px 1fr;gap:28px;max-height:0;overflow:hidden;transition:max-height .6s cubic-bezier(.16,1,.3,1),opacity .4s,padding .5s;opacity:0;padding:0}
+.proj.open .proj-expand{max-height:500px;opacity:1;padding:4px 0 24px}
+.proj-body{grid-column:2;font-size:14px;line-height:1.7;color:var(--soft);max-width:64ch}
+.proj-body strong{color:var(--text)}
+.proj-body ul{margin-top:10px;list-style:none;display:flex;flex-direction:column;gap:8px}
+.proj-body li{padding-left:20px;position:relative}
+.proj-body li::before{content:"→";position:absolute;left:0;color:var(--accent);font-family:var(--mono);font-size:10px;top:4px}
+.proj-links{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.proj-link{display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:var(--accent);border:1px solid rgba(74,158,255,.3);padding:7px 16px;border-radius:4px;transition:background .25s,color .25s,border-color .25s}
+.proj-link:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+/* SKILLS */
+.skills-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line)}
+.sk-cell{padding:28px 32px;background:var(--void);transition:background .3s}
+.sk-cell:hover{background:var(--deep)}
+.sk-cat{font-family:var(--mono);font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--accent);margin-bottom:14px}
+.sk-items{font-family:var(--display);font-size:clamp(15px,1.4vw,21px);line-height:1.5;color:var(--text)}
+.sk-items span{display:inline-block;margin-right:.28em;transition:color .2s}
+.sk-items span:hover{color:var(--accent)}
+
+/* EDUCATION */
+.edu-list{display:flex;flex-direction:column}
+.edu-row{display:grid;grid-template-columns:160px 1fr 1fr 140px;gap:28px;padding:28px 0;border-top:1px solid var(--line);align-items:baseline}
+.edu-row:last-child{border-bottom:1px solid var(--line)}
+.edu-yr{font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:.1em}
+.edu-inst{font-family:var(--display);font-size:clamp(17px,1.9vw,26px);line-height:1.1}
+.edu-deg{font-size:13px;color:var(--soft);line-height:1.55}
+.edu-score{font-family:var(--display);font-style:italic;font-size:clamp(20px,2.2vw,32px);color:var(--accent);text-align:right}
+.edu-score small{font-family:var(--mono);font-style:normal;font-size:9px;color:var(--muted);display:block;text-align:right;margin-top:3px;letter-spacing:.1em}
+
+/* HONOURS */
+.hon-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);margin-bottom:1px}
+.hon-card{padding:44px;background:var(--void);position:relative;overflow:hidden;transition:background .35s}
+.hon-card::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 15% 85%,rgba(74,158,255,.08) 0%,transparent 65%);opacity:0;transition:opacity .45s}
+.hon-card:hover{background:var(--deep)}
+.hon-card:hover::before{opacity:1}
+.hon-place{font-family:var(--display);font-style:italic;font-size:clamp(60px,6.5vw,96px);line-height:.85;color:var(--accent);letter-spacing:-0.025em}
+.hon-place sup{font-size:.3em;vertical-align:.85em}
+.hon-card h3{font-family:var(--display);font-size:clamp(16px,1.6vw,22px);margin-top:20px;font-weight:400;line-height:1.25;max-width:38ch}
+.hon-card p{font-size:13px;color:var(--soft);margin-top:10px;line-height:1.65;max-width:44ch}
+.hon-when{font-family:var(--mono);font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-top:16px;display:block}
+.hon-card a{display:inline-flex;align-items:center;gap:5px;margin-top:14px;font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);border-bottom:1px solid rgba(74,158,255,.3);padding-bottom:2px;transition:border-color .25s}
+.hon-card a:hover{border-color:var(--accent)}
+.certs{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-top:none}
+.cert{padding:28px 36px;background:var(--void);display:flex;align-items:center;justify-content:space-between;gap:24px;transition:background .25s}
+.cert:hover{background:var(--deep)}
+.cert-num{font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:.14em;margin-bottom:6px}
+.cert h4{font-family:var(--display);font-size:19px;font-weight:400}
+.cert a{font-family:var(--mono);font-size:9px;color:var(--accent);letter-spacing:.12em;text-transform:uppercase;border-bottom:1px solid rgba(74,158,255,.25);padding-bottom:2px;white-space:nowrap;flex-shrink:0;transition:border-color .25s}
+.cert a:hover{border-color:var(--accent)}
+
+/* CONTACT */
+.contact{padding:140px 52px 88px;background:var(--deep);border-bottom:none;position:relative;overflow:hidden;z-index:1}
+.contact::before{content:"";position:absolute;bottom:-100px;left:50%;transform:translateX(-50%);width:500px;height:500px;border-radius:50%;background:radial-gradient(circle,rgba(74,158,255,.05) 0%,transparent 70%);pointer-events:none}
+.contact-big{font-family:var(--display);font-size:clamp(48px,7vw,106px);line-height:.92;letter-spacing:-0.025em;font-style:italic;margin:20px 0 64px}
+.contact-big em{color:var(--accent);font-style:normal}
+.c-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:40px;border-top:1px solid var(--line);padding-top:40px}
+.c-lbl{font-family:var(--mono);font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:9px}
+.c-grid a{font-family:var(--display);font-size:clamp(14px,1.4vw,20px);color:var(--text);display:flex;align-items:center;gap:7px;transition:color .25s}
+.c-grid a::after{content:"↗";font-size:.75em;color:var(--accent);transition:transform .25s}
+.c-grid a:hover{color:var(--accent)}
+.c-grid a:hover::after{transform:translate(3px,-3px)}
+.footer{display:flex;justify-content:space-between;align-items:flex-end;margin-top:88px;padding-top:36px;border-top:1px solid var(--line);font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.footer-mark{font-family:var(--display);font-style:italic;font-size:clamp(40px,5.5vw,76px);color:rgba(74,158,255,.07);line-height:1}
+
+/* REVEAL */
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .85s cubic-bezier(.16,1,.3,1),transform .85s cubic-bezier(.16,1,.3,1)}
+.reveal.in{opacity:1;transform:translateY(0)}
+
+@media(max-width:960px){
+  nav ul{display:none}
+  .hero{padding:0 24px 56px}
+  section{padding:72px 24px}
+  .proj{grid-template-columns:40px 1fr 44px}
+  .proj-tags{display:none}
+  .proj-expand{grid-template-columns:40px 1fr}
+  .proj-body{grid-column:2}
+  .skills-grid{grid-template-columns:1fr 1fr}
+  .edu-row{grid-template-columns:1fr;gap:6px}
+  .edu-score{text-align:left}
+  .hon-grid{grid-template-columns:1fr}
+  .certs{grid-template-columns:1fr}
+  .c-grid{grid-template-columns:1fr 1fr;gap:28px}
+  .scroll-cue{display:none}
+  nav{padding:16px 24px}
+  .contact{padding:88px 24px 64px}
+}
+@media(max-width:600px){
+  .skills-grid{grid-template-columns:1fr}
+  .c-grid{grid-template-columns:1fr}
+  .hero-stats{gap:24px}
+}
+</style>
+</head>
+<body>
+
+<canvas id="bgcanvas"></canvas>
+<div id="cur"></div>
+<div id="cur-ring"></div>
+
+<nav>
+  <div class="nav-brand"><span class="nav-dot"></span>NARESH · 2026</div>
+  <ul>
+    <li><a href="#work">Work</a></li>
+    <li><a href="#skills">Skills</a></li>
+    <li><a href="#academia">Academia</a></li>
+    <li><a href="#honours">Honours</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+  <div class="nav-time" id="clock">—:—:— IST</div>
+</nav>
+
+<header class="hero">
+  <div class="hero-tag">M.Tech Integrated Software Engineering · VIT Vellore · Class of 2027</div>
+  <h1 class="hero-name">
+    <span class="l1">Naresh R</span>
+    <span class="l2">Software Engineer</span>
+  </h1>
+  <div class="hero-bottom">
+    <p class="hero-desc">Building applications where <em>systems, intelligence, and people</em> converge — solving civic, medical and infrastructural problems with precision and craft. Open to engineering roles from <em>Summer 2026</em>.</p>
+    <div class="hero-stats">
+      <div class="hstat"><div class="lbl">CGPA</div><div class="val">9.<em>22</em></div></div>
+      <div class="hstat"><div class="lbl">Projects</div><div class="val"><em>6</em></div></div>
+      <div class="hstat"><div class="lbl">Year</div><div class="val"><em>4</em>th</div></div>
+    </div>
+  </div>
+  <div class="scroll-cue">Scroll</div>
+</header>
+
+<div class="ticker">
+  <div class="t-track">
+    <span class="t-item">React 18 <span class="t-sep">✦</span></span>
+    <span class="t-item">TypeScript <span class="t-sep">✦</span></span>
+    <span class="t-item">Python <span class="t-sep">✦</span></span>
+    <span class="t-item">Java <span class="t-sep">✦</span></span>
+    <span class="t-item">YOLOv8 <span class="t-sep">✦</span></span>
+    <span class="t-item">Azure ML <span class="t-sep">✦</span></span>
+    <span class="t-item">Supabase <span class="t-sep">✦</span></span>
+    <span class="t-item">RAG / ChromaDB <span class="t-sep">✦</span></span>
+    <span class="t-item">PyTorch <span class="t-sep">✦</span></span>
+    <span class="t-item">Firebase <span class="t-sep">✦</span></span>
+    <span class="t-item">MLOps <span class="t-sep">✦</span></span>
+    <span class="t-item">Android <span class="t-sep">✦</span></span>
+    <span class="t-item">Gemini AI <span class="t-sep">✦</span></span>
+    <span class="t-item">Docker <span class="t-sep">✦</span></span>
+    <span class="t-item">React 18 <span class="t-sep">✦</span></span>
+    <span class="t-item">TypeScript <span class="t-sep">✦</span></span>
+    <span class="t-item">Python <span class="t-sep">✦</span></span>
+    <span class="t-item">Java <span class="t-sep">✦</span></span>
+    <span class="t-item">YOLOv8 <span class="t-sep">✦</span></span>
+    <span class="t-item">Azure ML <span class="t-sep">✦</span></span>
+    <span class="t-item">Supabase <span class="t-sep">✦</span></span>
+    <span class="t-item">RAG / ChromaDB <span class="t-sep">✦</span></span>
+    <span class="t-item">PyTorch <span class="t-sep">✦</span></span>
+    <span class="t-item">Firebase <span class="t-sep">✦</span></span>
+    <span class="t-item">MLOps <span class="t-sep">✦</span></span>
+    <span class="t-item">Android <span class="t-sep">✦</span></span>
+    <span class="t-item">Gemini AI <span class="t-sep">✦</span></span>
+    <span class="t-item">Docker <span class="t-sep">✦</span></span>
+  </div>
+</div>
+
+<section id="work">
+  <div class="s-eyebrow reveal">§ 01 — Selected Work</div>
+  <h2 class="s-title reveal">Six projects,<br/><em>six problems</em><br/>worth solving.</h2>
+  <div class="proj-list">
+
+    <article class="proj reveal" data-proj>
+      <div class="proj-n">001</div>
+      <div><div class="proj-title">AEH <em>Connect</em></div><div class="proj-sub">Healthcare · Web · 2025–26</div></div>
+      <div class="proj-tags"><span class="tag">React 18</span><span class="tag">TypeScript</span><span class="tag">Supabase</span><span class="tag">Gemini AI</span><span class="tag">PWA</span></div>
+      <div class="proj-arr">↗</div>
+      <div class="proj-expand"><div></div>
+        <div class="proj-body">
+          A comprehensive <strong>Hospital Duty Roster Management System</strong> for Aravind Eye Hospital — powering doctor scheduling, leave management, AI-assisted rostering, and real-time team communication.
+          <ul>
+            <li>AI Scheduling Assistant powered by <strong>Google Gemini 2.5 Flash</strong> for intelligent duty generation.</li>
+            <li>Role-based dashboards for admins and doctors with real-time Supabase sync and Row-Level Security.</li>
+            <li>20+ departments; roster export to PDF/Excel; fully PWA-installable on mobile.</li>
+            <li>Eye camp management, academic scheduling, attendance punch-in/out, and in-app team messaging.</li>
+          </ul>
+          <div class="proj-links">
+            <a class="proj-link" href="https://aehconnect-updated.vercel.app/" target="_blank">Live demo ↗</a>
+            <a class="proj-link" href="https://github.com/naresh-github-2005/AEHCONNECT-UPDATED" target="_blank">GitHub ↗</a>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="proj reveal" data-proj>
+      <div class="proj-n">002</div>
+      <div><div class="proj-title">RAG Document <em>Explainer</em></div><div class="proj-sub">AI · Full-Stack · 2025</div></div>
+      <div class="proj-tags"><span class="tag">FastAPI</span><span class="tag">ChromaDB</span><span class="tag">RAG</span><span class="tag">React</span><span class="tag">Docker</span></div>
+      <div class="proj-arr">↗</div>
+      <div class="proj-expand"><div></div>
+        <div class="proj-body">
+          A production-ready <strong>Retrieval-Augmented Generation</strong> system for uploading academic PDFs, indexing with embeddings, and answering grounded questions with source citations.
+          <ul>
+            <li>PDF parsing with <strong>pypdf + unstructured fallback</strong>; recursive chunking with page-aware metadata.</li>
+            <li>Embeddings via sentence-transformers/all-MiniLM-L6-v2 stored in Chroma vector DB.</li>
+            <li>Q&amp;A, section explanation, and summarization endpoints returning chunk_id, page, and similarity scores.</li>
+            <li>Docker Compose setup, GitHub Actions CI; OpenAI and Gemini providers switchable via env vars.</li>
+          </ul>
+          <div class="proj-links">
+            <a class="proj-link" href="https://github.com/naresh-github-2005/Rag-document-analyzer" target="_blank">GitHub ↗</a>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="proj reveal" data-proj>
+      <div class="proj-n">003</div>
+      <div><div class="proj-title">Neuro<em>City</em></div><div class="proj-sub">Civic Tech · Android · 2025</div></div>
+      <div class="proj-tags"><span class="tag">Java</span><span class="tag">Firebase</span><span class="tag">MVVM</span><span class="tag">Google Maps</span><span class="tag">FCM</span></div>
+      <div class="proj-arr">↗</div>
+      <div class="proj-expand"><div></div>
+        <div class="proj-body">
+          An Android application for citizens to report and track civic issues with <strong>GPS tagging and image uploads</strong>, built on a clean MVVM architecture.
+          <ul>
+            <li>Role-based dashboards for citizens, field staff, and administrators with live Firestore sync.</li>
+            <li>Google Maps integration for geo-tagging and routing of reported issues.</li>
+            <li>FCM push notifications for assignment, escalation, and resolution lifecycle updates.</li>
+          </ul>
+          <div class="proj-links">
+            <a class="proj-link" href="https://github.com/naresh-github-2005/NeuroCity-App-Android" target="_blank">GitHub ↗</a>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="proj reveal" data-proj>
+      <div class="proj-n">004</div>
+      <div><div class="proj-title">Medi<em>Track</em></div><div class="proj-sub">Healthcare · Web · 2025</div></div>
+      <div class="proj-tags"><span class="tag">PHP</span><span class="tag">MySQL</span><span class="tag">Chart.js</span><span class="tag">Twilio</span><span class="tag">TCPDF</span></div>
+      <div class="proj-arr">↗</div>
+      <div class="proj-expand"><div></div>
+        <div class="proj-body">
+          A role-based healthcare management platform orchestrating <strong>Admin, Doctor, and Patient workflows</strong> end-to-end.
+          <ul>
+            <li>Appointment scheduling with Twilio SMS notifications and secure document uploads.</li>
+            <li>Analytics dashboards rendered with Chart.js; printable PDF reports via TCPDF.</li>
+            <li>Hardened with prepared statements and password hashing against common injection attacks.</li>
+          </ul>
+          <div class="proj-links">
+            <a class="proj-link" href="https://github.com/naresh-github-2005/Medi-Track" target="_blank">GitHub ↗</a>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="proj reveal" data-proj>
+      <div class="proj-n">005</div>
+      <div><div class="proj-title">Lung <em>Abnormality</em> Detection</div><div class="proj-sub">Medical AI · Internship · 2025</div></div>
+      <div class="proj-tags"><span class="tag">PyTorch</span><span class="tag">YOLOv8</span><span class="tag">ResNet50</span><span class="tag">OpenCV</span></div>
+      <div class="proj-arr">↗</div>
+      <div class="proj-expand"><div></div>
+        <div class="proj-body">
+          A deep-learning system detecting and localising lung abnormalities in chest X-rays, built during the <strong>Infosys Springboard Internship</strong>.
+          <ul>
+            <li>Classification and detection models in PyTorch reaching <strong>~85–90% accuracy</strong>.</li>
+            <li>Preprocessing and annotation pipelines with NumPy, Pandas, and Matplotlib.</li>
+            <li>Browser interface to upload X-rays and view bounding boxes with confidence scores.</li>
+          </ul>
+          <div class="proj-links">
+            <a class="proj-link" href="https://github.com/naresh-github-2005/CHEST_XRAY_CLASSIFICATION" target="_blank">GitHub ↗</a>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="proj reveal" data-proj>
+      <div class="proj-n">006</div>
+      <div><div class="proj-title">Drift-Aware <em>MLOps</em></div><div class="proj-sub">Cloud · MLOps · 2025</div></div>
+      <div class="proj-tags"><span class="tag">Azure ML</span><span class="tag">LSTM</span><span class="tag">ARIMA</span><span class="tag">GRU</span><span class="tag">Prophet</span></div>
+      <div class="proj-arr">↗</div>
+      <div class="proj-expand"><div></div>
+        <div class="proj-body">
+          A continuous-learning pipeline on Azure watching budget time-series for <strong>distribution drift</strong> and self-healing when the world changes.
+          <ul>
+            <li>Azure ML + Blob Storage monitoring with automated retraining and redeployment on drift.</li>
+            <li>Model bake-off across ARIMA, Prophet, LSTM, GRU; best deployed by MAE/RMSE/MAPE/R².</li>
+            <li>Hands-off pipeline keeps forecasts accurate without manual intervention.</li>
+          </ul>
+          <div class="proj-links">
+            <a class="proj-link" href="https://github.com/naresh-github-2005/Drift-Aware-MLOps-Pipeline-Azure-Budget-Forecasting" target="_blank">GitHub ↗</a>
+          </div>
+        </div>
+      </div>
+    </article>
+
+  </div>
+</section>
+
+<section id="skills">
+  <div class="s-eyebrow reveal">§ 02 — Toolbox</div>
+  <h2 class="s-title reveal">Languages <em>spoken</em>,<br/>systems shaped.</h2>
+  <div class="skills-grid reveal">
+    <div class="sk-cell"><div class="sk-cat">Programming</div><div class="sk-items"><span>Java</span>, <span>C/C++</span>, <span>Python</span>, <span>PHP</span>, <span>TypeScript</span>.</div></div>
+    <div class="sk-cell"><div class="sk-cat">Web &amp; App</div><div class="sk-items"><span>React 18</span>, <span>HTML5</span>, <span>CSS3</span>, <span>JavaScript</span>, <span>Android</span>, <span>Vite</span>.</div></div>
+    <div class="sk-cell"><div class="sk-cat">AI &amp; ML</div><div class="sk-items"><span>PyTorch</span>, <span>YOLOv8</span>, <span>ResNet50</span>, <span>RAG</span>, <span>ChromaDB</span>, <span>Gemini</span>.</div></div>
+    <div class="sk-cell"><div class="sk-cat">Cloud &amp; MLOps</div><div class="sk-items"><span>Azure ML</span>, <span>Blob Storage</span>, <span>ARIMA</span>, <span>LSTM</span>, <span>GRU</span>, <span>Prophet</span>.</div></div>
+    <div class="sk-cell"><div class="sk-cat">Databases &amp; Backend</div><div class="sk-items"><span>Supabase</span>, <span>MySQL</span>, <span>Firebase</span>, <span>FastAPI</span>, <span>Firestore</span>.</div></div>
+    <div class="sk-cell"><div class="sk-cat">Tools &amp; Fundamentals</div><div class="sk-items"><span>Git</span>, <span>Docker</span>, <span>DSA</span>, <span>OOP</span>, <span>Arduino</span>, <span>AWS</span>.</div></div>
+  </div>
+</section>
+
+<section id="academia">
+  <div class="s-eyebrow reveal">§ 03 — Academia</div>
+  <h2 class="s-title reveal">A <em>quiet</em> record<br/>of learning.</h2>
+  <div class="edu-list">
+    <div class="edu-row reveal">
+      <div class="edu-yr">2022 — Present</div>
+      <div class="edu-inst">Vellore Institute of Technology</div>
+      <div class="edu-deg">M.Tech (Integrated) · Software Engineering<br/>Vellore, Tamil Nadu</div>
+      <div class="edu-score">9.22<small>/ 10.0 CGPA</small></div>
+    </div>
+    <div class="edu-row reveal">
+      <div class="edu-yr">2021 — 2022</div>
+      <div class="edu-inst">Sunbeam Matric Hr. Sec. School</div>
+      <div class="edu-deg">Higher Secondary Certificate · State Board<br/>Vellore, Tamil Nadu</div>
+      <div class="edu-score">91.16<small>PERCENT</small></div>
+    </div>
+    <div class="edu-row reveal">
+      <div class="edu-yr">2019 — 2020</div>
+      <div class="edu-inst">Sunbeam Matric Hr. Sec. School</div>
+      <div class="edu-deg">Secondary School Leaving Certificate · State Board<br/>Vellore, Tamil Nadu</div>
+      <div class="edu-score">86.6<small>PERCENT</small></div>
+    </div>
+  </div>
+</section>
+
+<section id="honours">
+  <div class="s-eyebrow reveal">§ 04 — Honours &amp; Credentials</div>
+  <h2 class="s-title reveal">Built under <em>pressure</em>.<br/>Verified in public.</h2>
+  <div class="hon-grid reveal">
+    <article class="hon-card">
+      <div class="hon-place">1<sup>st</sup></div>
+      <h3>Agrithon 2.0 — AI for Sugarcane Disease &amp; Insect Management</h3>
+      <p>A 48-hour DBT-sponsored hackathon at VIT. Won first prize applying computer vision to identify field pathology in sugarcane crops.</p>
+      <span class="hon-when">Aug 8–10, 2025 · VIT, Vellore</span>
+      <a href="https://drive.google.com/file/d/1mzAfGx9ovkbsGvA2j_mOLtHGfwdifZtH/view?usp=drive_link" target="_blank">View certificate ↗</a>
+    </article>
+    <article class="hon-card">
+      <div class="hon-place">6<sup>th</sup></div>
+      <h3>ACEi Hackathon '26 — Aravind Eye Hospital</h3>
+      <p>Designed and shipped a doctor-workflow management web app in 48 hours, finishing sixth in a hospital-hosted national hackathon.</p>
+      <span class="hon-when">Jan 2–4, 2026 · Aravind Eye Hospital</span>
+      <a href="https://drive.google.com/file/d/1I_ZGhh3SWPekzAvzRQ--hlka6Ij50mcU/view?usp=sharing" target="_blank">View certificate ↗</a>
+    </article>
+  </div>
+  <div class="certs reveal">
+    <div class="cert">
+      <div><div class="cert-num">CERT — 001</div><h4>GitHub Advanced Security</h4></div>
+      <a href="https://www.credly.com/go/j6Nkbmjb" target="_blank">View credential ↗</a>
+    </div>
+    <div class="cert">
+      <div><div class="cert-num">CERT — 002</div><h4>AWS Certified Cloud Practitioner</h4></div>
+      <a href="https://www.credly.com/badges/46f683b7-0bfd-46c9-824b-d70a49b2eb12/public_url" target="_blank">View credential ↗</a>
+    </div>
+  </div>
+</section>
+
+<section class="contact" id="contact">
+  <div class="s-eyebrow" style="color:var(--accent)"><span style="display:block;width:24px;height:1px;background:var(--accent)"></span>§ 05 — Get in Touch</div>
+  <h2 class="contact-big reveal">Let's <em>build</em><br/>something<br/>worth shipping.</h2>
+  <div class="c-grid reveal">
+    <div><div class="c-lbl">Email</div><a href="mailto:nareshr262005@gmail.com">nareshr262005@gmail.com</a></div>
+    <div><div class="c-lbl">Phone</div><a href="tel:+919043077326">+91 9043 077 326</a></div>
+    <div><div class="c-lbl">LinkedIn</div><a href="https://www.linkedin.com/in/naresh-r-3819402a6" target="_blank">in/naresh-r</a></div>
+    <div><div class="c-lbl">GitHub</div><a href="https://github.com/naresh-github-2005" target="_blank">@naresh-github-2005</a></div>
+  </div>
+  <div class="footer">
+    <div class="footer-mark">Naresh.</div>
+    <div style="text-align:right">
+      <div>Designed &amp; built by Naresh R.</div>
+      <div style="margin-top:5px">© MMXXVI · Vellore, India · Last updated May '26</div>
+    </div>
+  </div>
+</section>
+
+<script>
+/* CLOCK */
+function tick(){
+  const d=new Date(),ist=new Date(d.toLocaleString("en-US",{timeZone:"Asia/Kolkata"}));
+  const z=n=>String(n).padStart(2,"0");
+  document.getElementById("clock").textContent=`${z(ist.getHours())}:${z(ist.getMinutes())}:${z(ist.getSeconds())} IST`;
+}
+tick();setInterval(tick,1000);
+
+/* CURSOR */
+const $cur=document.getElementById("cur"),
+      $ring=document.getElementById("cur-ring");
+let cx=0,cy=0,rx=0,ry=0,tx=innerWidth/2,ty=innerHeight/2;
+window.addEventListener("mousemove",e=>{tx=e.clientX;ty=e.clientY});
+(function curRaf(){
+  cx+=(tx-cx)*.22;cy+=(ty-cy)*.22;
+  rx+=(tx-rx)*.1;ry+=(ty-ry)*.1;
+  $cur.style.left=cx+"px";$cur.style.top=cy+"px";
+  $ring.style.left=rx+"px";$ring.style.top=ry+"px";
+  requestAnimationFrame(curRaf);
+})();
+document.querySelectorAll("a,[data-proj],.sk-cell,.hon-card,.cert").forEach(el=>{
+  el.addEventListener("mouseenter",()=>document.body.classList.add("cur-big"));
+  el.addEventListener("mouseleave",()=>document.body.classList.remove("cur-big"));
+});
+
+/* ══════════════════════════════════════════
+   3D WIREFRAME POLYHEDRON + ORBIT RINGS
+══════════════════════════════════════════ */
+const canvas=document.getElementById("bgcanvas");
+const ctx=canvas.getContext("2d");
+let W,H;
+function resize(){W=canvas.width=innerWidth;H=canvas.height=innerHeight;}
+resize();window.addEventListener("resize",resize);
+
+/* Icosahedron geometry */
+const PHI=(1+Math.sqrt(5))/2;
+const ICO_V_BASE=[
+  [-1,PHI,0],[1,PHI,0],[-1,-PHI,0],[1,-PHI,0],
+  [0,-1,PHI],[0,1,PHI],[0,-1,-PHI],[0,1,-PHI],
+  [PHI,0,-1],[PHI,0,1],[-PHI,0,-1],[-PHI,0,1]
+];
+const ICO_F=[
+  [0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],
+  [1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],
+  [3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],
+  [4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]
+];
+
+function rotX([x,y,z],a){const c=Math.cos(a),s=Math.sin(a);return[x,y*c-z*s,y*s+z*c];}
+function rotY([x,y,z],a){const c=Math.cos(a),s=Math.sin(a);return[x*c+z*s,y,-x*s+z*c];}
+function rotZ([x,y,z],a){const c=Math.cos(a),s=Math.sin(a);return[x*c-y*s,x*s+y*c,z];}
+
+/* Orbit rings config */
+const RINGS=[
+  {rA:1.65,rB:0.52,tilt:0.38,spd:0.00042},
+  {rA:2.15,rB:0.68,tilt:1.15,spd:0.00026},
+];
+
+/* Dots on rings */
+const RDOTS=[];
+RINGS.forEach((r,ri)=>{
+  const n=ri===0?6:5;
+  for(let i=0;i<n;i++) RDOTS.push({ri,ang:Math.random()*Math.PI*2,sz:1.8+Math.random()*2.2,al:.5+Math.random()*.45});
+});
+
+/* Ambient star-field */
+const STARS=Array.from({length:70},()=>({
+  x:Math.random(),y:Math.random(),
+  vx:(Math.random()-.5)*.0002,vy:(Math.random()-.5)*.0002,
+  r:.5+Math.random()*1.2,al:.06+Math.random()*.14
+}));
+
+let tick2=0;
+function draw(){
+  tick2++;
+  ctx.clearRect(0,0,W,H);
+  const OX=W*.5,OY=H*.46;
+  const SCALE=Math.min(W,H)*.21;
+
+  /* build rotated vertices */
+  const ax=tick2*.00065,ay=tick2*.001,az=tick2*.00038;
+  const vs=ICO_V_BASE.map(v=>{
+    const len=Math.hypot(...v);
+    let u=v.map(c=>c/len*SCALE);
+    u=rotX(u,ax);u=rotY(u,ay);u=rotZ(u,az);
+    return u;
+  });
+
+  /* project → screen */
+  const sp=vs.map(([x,y,z])=>[OX+x,OY+y,z]);
+
+  /* sort faces back→front */
+  const faces=[...ICO_F].sort((a,b)=>{
+    const za=(sp[a[0]][2]+sp[a[1]][2]+sp[a[2]][2])/3;
+    const zb=(sp[b[0]][2]+sp[b[1]][2]+sp[b[2]][2])/3;
+    return za-zb;
+  });
+
+  /* fill faces */
+  faces.forEach(([a,b,c])=>{
+    ctx.beginPath();
+    ctx.moveTo(sp[a][0],sp[a][1]);
+    ctx.lineTo(sp[b][0],sp[b][1]);
+    ctx.lineTo(sp[c][0],sp[c][1]);
+    ctx.closePath();
+    ctx.fillStyle="rgba(8,18,44,0.58)";
+    ctx.fill();
+  });
+
+  /* draw edges */
+  const seen=new Set();
+  ICO_F.forEach(f=>{
+    for(let i=0;i<3;i++){
+      const a=f[i],b=f[(i+1)%3];
+      const k=Math.min(a,b)+"-"+Math.max(a,b);
+      if(seen.has(k))continue; seen.add(k);
+      const [ax2,ay2,az2]=sp[a],[bx,by,bz]=sp[b];
+      const depth=((az2+bz)/2/SCALE+1)*.5;
+      ctx.beginPath();ctx.moveTo(ax2,ay2);ctx.lineTo(bx,by);
+      ctx.strokeStyle=`rgba(74,158,255,${0.12+depth*.32})`;
+      ctx.lineWidth=.75;ctx.stroke();
+    }
+  });
+
+  /* vertex dots */
+  sp.forEach(([px,py,pz])=>{
+    const a=.15+((pz/SCALE)+1)*.2;
+    ctx.beginPath();ctx.arc(px,py,1.4,0,Math.PI*2);
+    ctx.fillStyle=`rgba(140,210,255,${Math.min(a,.85)})`;ctx.fill();
+  });
+
+  /* orbit rings */
+  RINGS.forEach((r,ri)=>{
+    const rA=r.rA*SCALE,rB=r.rB*SCALE;
+    ctx.beginPath();
+    for(let i=0;i<=200;i++){
+      const a=(i/200)*Math.PI*2;
+      const x=OX+Math.cos(a)*rA;
+      const y=OY+Math.sin(a)*rB*Math.cos(r.tilt)+Math.cos(a)*rB*Math.sin(r.tilt)*.08;
+      i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    }
+    ctx.closePath();
+    ctx.strokeStyle=`rgba(74,158,255,${ri===0?.10:.065})`;
+    ctx.lineWidth=.65;ctx.stroke();
+  });
+
+  /* ring dots */
+  RDOTS.forEach(d=>{
+    d.ang+=RINGS[d.ri].spd*60;
+    const r=RINGS[d.ri];
+    const rA=r.rA*SCALE,rB=r.rB*SCALE;
+    const x=OX+Math.cos(d.ang)*rA;
+    const y=OY+Math.sin(d.ang)*rB*Math.cos(r.tilt)+Math.cos(d.ang)*rB*Math.sin(r.tilt)*.08;
+    /* glow halo */
+    const g=ctx.createRadialGradient(x,y,0,x,y,d.sz*5);
+    g.addColorStop(0,`rgba(74,158,255,${d.al*.65})`);
+    g.addColorStop(1,"rgba(74,158,255,0)");
+    ctx.beginPath();ctx.arc(x,y,d.sz*5,0,Math.PI*2);
+    ctx.fillStyle=g;ctx.fill();
+    /* core dot */
+    ctx.beginPath();ctx.arc(x,y,d.sz,0,Math.PI*2);
+    ctx.fillStyle=`rgba(160,218,255,${d.al})`;ctx.fill();
+  });
+
+  /* ambient stars */
+  STARS.forEach(s=>{
+    s.x+=s.vx;s.y+=s.vy;
+    if(s.x<0)s.x=1;if(s.x>1)s.x=0;
+    if(s.y<0)s.y=1;if(s.y>1)s.y=0;
+    ctx.beginPath();ctx.arc(s.x*W,s.y*H,s.r,0,Math.PI*2);
+    ctx.fillStyle=`rgba(74,158,255,${s.al})`;ctx.fill();
+  });
+
+  requestAnimationFrame(draw);
+}
+draw();
+
+/* REVEAL */
+const io=new IntersectionObserver(es=>{
+  es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target);}});
+},{threshold:.09});
+document.querySelectorAll(".reveal").forEach(el=>io.observe(el));
+
+/* ACCORDION */
+document.querySelectorAll("[data-proj]").forEach(p=>{
+  p.addEventListener("click",()=>{
+    const was=p.classList.contains("open");
+    document.querySelectorAll("[data-proj]").forEach(x=>x.classList.remove("open"));
+    if(!was)p.classList.add("open");
+  });
+});
+setTimeout(()=>{const f=document.querySelector("[data-proj]");if(f)f.classList.add("open");},700);
+
+/* SMOOTH SCROLL */
+document.querySelectorAll('a[href^="#"]').forEach(a=>{
+  a.addEventListener("click",e=>{
+    const id=a.getAttribute("href");
+    if(id.length>1){const t=document.querySelector(id);if(t){e.preventDefault();window.scrollTo({top:t.offsetTop-16,behavior:"smooth"});}}
+  });
+});
+
+/* HERO PARALLAX */
+window.addEventListener("scroll",()=>{
+  const n=document.querySelector(".hero-name");
+  if(n)n.style.transform=`translateY(${scrollY*.12}px)`;
+},{passive:true});
+</script>
+</body>
+</html>
